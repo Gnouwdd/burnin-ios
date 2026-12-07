@@ -1,55 +1,35 @@
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-});
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("push", (event) => {
-  let data = { title: "Burn-in Monitor", body: "Có thông báo mới từ phòng tủ luyện.", sound_mode: "message", seq: 0 };
-  if (event.data) {
-    try {
-      const parsed = event.data.json();
-      data = Object.assign(data, parsed);
-    } catch (e) {
-      data.body = event.data.text();
-    }
+self.addEventListener('push', (event) => {
+  let data = { title: '⚡ Burn-in Monitor', body: 'Có cảnh báo mới từ tủ luyện!' };
+  try {
+    if (event.data) data = Object.assign(data, event.data.json());
+  } catch (e) {
+    if (event.data) data.body = event.data.text();
   }
 
-  const isUrgent = (data.sound_mode === "critical" || data.sound_mode === "alarm");
-  const options = {
-    body: data.body || "",
-    icon: "./icon-192.png",
-    badge: "./icon-192.png",
-    tag: "burnin-alert-" + (data.seq || Date.now()),
-    renotify: true,
-    requireInteraction: isUrgent,
-    data: {
-      url: "./",
-      sound_mode: data.sound_mode,
-      title: data.title,
-      body: data.body
-    }
-  };
-
   event.waitUntil(
-    self.registration.showNotification(data.title || "Burn-in Monitor", options)
+    self.registration.showNotification(data.title || '⚡ Burn-in Monitor', {
+      body: data.body || data.text || 'Kiểm tra trạng thái tủ luyện',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: data.tag || ('burnin-' + Date.now()),
+      renotify: true,
+      silent: false,
+      data: { url: data.url || './' }
+    })
   );
 });
 
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ("focus" in client) {
-          return client.focus();
-        }
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow("./");
-      }
+      if (clients.openWindow) return clients.openWindow(event.notification.data?.url || './');
     })
   );
 });
