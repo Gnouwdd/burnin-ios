@@ -1,1151 +1,293 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0b1120" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Burn-in" />
-<link rel="manifest" href="./manifest.json" />
-<link rel="apple-touch-icon" href="./icon-192.png" />
-<title>Burn-in Monitor iOS</title>
-<style>
-  :root {
-    --bg: #0b1120;
-    --bg-card: #131c31;
-    --bg-elev: #1b2640;
-    --border: #263554;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --primary: #3b82f6;
-    --primary-hover: #2563eb;
-    --success: #22c55e;
-    --warn: #f59e0b;
-    --danger: #ef4444;
-    --radius: 12px;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; height: 100%;
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    font-size: 14px; line-height: 1.45;
-  }
-  button, input, select, textarea { font-family: inherit; font-size: 14px; color: var(--text); }
-  button { cursor: pointer; border: none; border-radius: 9px; transition: opacity .15s, transform .08s; }
-  button:active { transform: scale(0.97); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .hidden { display: none !important; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Burn-in Monitor</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh;
+      background: #0b1120; color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .launcher {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100dvh; max-width: 460px; margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+    .hero { text-align: center; margin-top: 8px; }
+    .logo {
+      width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 12px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+    .hero p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .card {
+      background: #131c31; border: 1px solid #263554;
+      border-radius: 18px; padding: 16px; margin: 16px 0;
+    }
+    .btn-conn {
+      width: 100%; min-height: 58px; border-radius: 14px; border: none;
+      color: #fff; font-size: 16px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; cursor: pointer; padding: 10px;
+    }
+    .btn-conn small { font-size: 11.5px; font-weight: 500; opacity: 0.9; }
+    .btn-lan { background: linear-gradient(135deg, #059669, #10b981); margin-bottom: 12px; }
+    .btn-online { background: linear-gradient(135deg, #2563eb, #3b82f6); }
+    .status-box {
+      margin-top: 12px; padding: 11px 12px; border-radius: 12px;
+      background: #0b1120; border: 1px solid #263554;
+      font-size: 13px; color: #cbd5e1; line-height: 1.45; min-height: 44px;
+    }
+    .adv-toggle {
+      background: none; border: none; color: #94a3b8;
+      font-size: 13px; font-weight: 600; width: 100%; padding: 8px; cursor: pointer;
+    }
+    .adv-panel { display: none; margin-top: 8px; }
+    .adv-panel.open { display: block; }
+    .lbl { display: block; font-size: 12px; color: #94a3b8; margin: 8px 0 4px; }
+    .inp {
+      width: 100%; height: 44px; border-radius: 10px;
+      border: 1px solid #263554; background: #0b1120; color: #f1f5f9;
+      padding: 0 12px; font-size: 16px;
+    }
+    .btn-save {
+      width: 100%; height: 44px; margin-top: 12px; border-radius: 10px;
+      border: 1px solid #263554; background: #1b2640; color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .frame-wrap {
+      position: fixed; inset: 0; width: 100%; height: 100dvh;
+      background: #0b1120; display: none; z-index: 50;
+    }
+    .frame-wrap.active { display: block; }
+    iframe { width: 100%; height: 100%; border: none; }
 
-  /* ===== SCREEN 1: CHỌN CHẾ ĐỘ KẾT NỐI ===== */
-  #connectScreen {
-    min-height: 100vh;
-    padding: calc(env(safe-area-inset-top, 16px) + 14px) 16px calc(env(safe-area-inset-bottom, 16px) + 24px);
-    background: radial-gradient(circle at top, #172554 0%, #0b1120 65%);
-  }
-  .wrap-narrow { max-width: 460px; margin: 0 auto; }
-  .header-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .header-row img { width: 46px; height: 46px; border-radius: 12px; }
-  .header-row h1 { margin: 0; font-size: 20px; }
-  .header-row p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
-
-  .card {
-    background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 15px; padding: 16px; margin-bottom: 14px;
-  }
-  .btn-lan {
-    width: 100%; padding: 15px 14px; background: #16a34a; color: #fff;
-    font-size: 15px; font-weight: 700; border-radius: 11px;
-  }
-  .btn-online {
-    width: 100%; padding: 15px 14px; background: #2563eb; color: #fff;
-    font-size: 15px; font-weight: 700; border-radius: 11px;
-  }
-  .sub-note { font-size: 12px; color: var(--muted); margin: 6px 0 14px; }
-  .status-box {
-    background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 12px; font-size: 13px; color: #e2e8f0; margin-top: 10px;
-    white-space: pre-wrap;
-  }
-  .ios-guide-box {
-    background: rgba(59,130,246,.12); border: 1px solid rgba(59,130,246,.4);
-    border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 12.5px;
-  }
-  .field { margin-bottom: 12px; }
-  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  .field input, .field select {
-    width: 100%; padding: 10px 12px; border-radius: 9px;
-    border: 1px solid var(--border); background: #0d1526; color: var(--text); outline: none;
-  }
-  .btn-primary { background: var(--primary); color: #fff; font-weight: 600; padding: 11px 16px; width: 100%; }
-  .btn-sm { padding: 6px 10px; font-size: 12px; font-weight: 600; border-radius: 7px; }
-  .btn-ghost { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); }
-  .btn-danger { background: rgba(239,68,68,.18); color: #fca5a5; border: 1px solid rgba(239,68,68,.4); }
-  .btn-warn { background: rgba(245,158,11,.18); color: #fcd34d; border: 1px solid rgba(245,158,11,.4); }
-  .btn-success { background: rgba(34,197,94,.18); color: #86efac; border: 1px solid rgba(34,197,94,.4); }
-  .err-box {
-    background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.4);
-    color: #fca5a5; padding: 9px 11px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
-  }
-  .ok-box {
-    background: rgba(34,197,94,.15); border: 1px solid rgba(34,197,94,.4);
-    color: #86efac; padding: 9px 11px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
-  }
-
-  /* ===== LOGIN SCREEN (ONLINE) ===== */
-  #loginScreen {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 20px; background: radial-gradient(circle at top, #172554 0%, #0b1120 65%);
-  }
-
-  /* ===== MAIN APP SHELL ===== */
-  #appShell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
-    background: var(--bg-card); border-bottom: 1px solid var(--border);
-    gap: 8px; flex-shrink: 0;
-  }
-  .topbar-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
-  .brand-title { font-weight: 700; font-size: 14.5px; white-space: nowrap; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-    background: var(--bg-elev); color: var(--text); border: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  .badge-admin { background: rgba(168,85,247,.2); color: #d8b4fe; border-color: rgba(168,85,247,.45); }
-  .badge-manager { background: rgba(59,130,246,.2); color: #93c5fd; border-color: rgba(59,130,246,.45); }
-  .badge-staff { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
-  .badge-danger { background: rgba(239,68,68,.2); color: #fca5a5; border-color: rgba(239,68,68,.5); }
-  .badge-warn { background: rgba(245,158,11,.2); color: #fcd34d; border-color: rgba(245,158,11,.5); }
-  .badge-ok { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.45); }
-  .topbar-right { display: flex; align-items: center; gap: 6px; }
-  .switch-btn {
-    padding: 5px 9px; font-size: 11.5px; font-weight: 700; border-radius: 8px;
-    background: #1d4ed8; color: #fff;
-  }
-
-  .main-body {
-    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 76px);
-    max-width: 1100px; width: 100%; margin: 0 auto;
-  }
-  .main-body.chat-active {
-    display: flex; flex-direction: column; overflow: hidden;
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 66px);
-  }
-
-  .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    height: calc(58px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--bg-card); border-top: 1px solid var(--border);
-    display: flex; justify-content: space-around; align-items: center; z-index: 40;
-  }
-  .nav-btn {
-    flex: 1; height: 100%; background: transparent; color: var(--muted);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font-size: 11px; font-weight: 600; border-radius: 0; position: relative;
-  }
-  .nav-btn .ico { font-size: 18px; line-height: 1; }
-  .nav-btn.active { color: var(--primary); }
-  .nav-btn .unread-dot {
-    position: absolute; top: 6px; right: calc(50% - 16px);
-    background: var(--danger); color: #fff; font-size: 10px;
-    padding: 0 5px; border-radius: 999px; min-width: 16px; text-align: center;
-  }
-
-  /* DASHBOARD */
-  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-  .stat-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 8px; text-align: center;
-  }
-  .stat-card .num { font-size: 20px; font-weight: 700; }
-  .stat-card .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; }
-  .chip {
-    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: var(--bg-card); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
-  }
-  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .cab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-  .cab-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 12px; display: flex; flex-direction: column; gap: 8px;
-  }
-  .cab-card.phase-overtime_discharge, .cab-card.phase-waiting_charge2 {
-    border-color: rgba(239,68,68,.7); box-shadow: 0 0 0 1px rgba(239,68,68,.25);
-  }
-  .cab-card.phase-discharging { border-color: rgba(34,197,94,.55); }
-  .cab-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .cab-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  .cab-model { font-size: 13px; color: #cbd5e1; word-break: break-word; }
-  .cab-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
-  .cab-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,.06); }
-
-  /* CHAT */
-  .quick-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; flex-shrink: 0; }
-  .chat-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 9px; padding: 4px 2px 10px; }
-  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
-  .msg.user { align-self: flex-end; background: #1d4ed8; color: #fff; border-bottom-right-radius: 4px; }
-  .msg.agent { align-self: flex-start; background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .msg-meta { font-size: 10.5px; opacity: 0.72; margin-top: 4px; text-align: right; }
-  .msg img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; margin-top: 7px; border: 1px solid var(--border); }
-  .chat-composer { display: flex; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); align-items: center; flex-shrink: 0; background: var(--bg); }
-  .chat-composer input[type="text"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); outline: none; }
-  .btn-send { background: var(--primary); color: #fff; padding: 10px 15px; font-weight: 600; }
-
-  /* ALERTS & ADMIN */
-  .section-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
-  .section-card h3 { margin: 0 0 10px; font-size: 15px; }
-  .pref-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-  .pref-row:last-child { border-bottom: none; }
-  .pref-controls { display: flex; gap: 8px; align-items: center; }
-  .pref-controls select { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0d1526; }
-  .alert-item { padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; background: #0f182c; border-left: 4px solid var(--primary); }
-  .alert-item.type-critical_alert { border-left-color: var(--danger); background: rgba(239,68,68,.09); }
-  .alert-item.type-alarm_schedule { border-left-color: var(--warn); background: rgba(245,158,11,.09); }
-  .alert-item img { max-width: 100%; max-height: 170px; border-radius: 8px; margin-top: 6px; }
-  .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 7px; margin: 8px 0 12px; }
-  .perm-item { display: flex; align-items: flex-start; gap: 8px; background: #0d1526; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
-  .perm-item input { margin-top: 2px; width: auto; accent-color: var(--primary); }
-  .user-card { background: #0f182c; border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
-  .user-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .user-perms-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
-  .perm-tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(59,130,246,.14); color: #bfdbfe; border: 1px solid rgba(59,130,246,.28); }
-  .draft-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
-  .draft-box { background: var(--bg-elev); border: 1px solid var(--primary); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; max-height: 40vh; overflow-y: auto; flex-shrink: 0; }
-
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,.84); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .modal-card { width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
-  .alarm-modal-card { border: 2px solid var(--danger); text-align: center; }
-  .btn-stop-alarm { background: var(--danger); color: #fff; font-size: 16px; font-weight: 700; padding: 14px 20px; width: 100%; border-radius: 12px; margin-top: 10px; }
-  .lightbox img { max-width: 96vw; max-height: 88vh; border-radius: 10px; }
-  .toast { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 56px); left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; border: 1px solid var(--primary); padding: 9px 16px; border-radius: 10px; z-index: 95; font-size: 13px; max-width: 92vw; }
-</style>
+    /* Hộp xác nhận cấp quyền trực tiếp trên vỏ PWA (bắt buộc với iOS Safari) */
+    .push-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.86);
+      z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .push-overlay.open { display: flex; }
+    .push-dialog {
+      width: 100%; max-width: 360px; background: #131c31;
+      border: 1px solid #3b82f6; border-radius: 18px; padding: 20px; text-align: center;
+    }
+  </style>
 </head>
 <body>
 
-<!-- ===== MÀN HÌNH 1: CHỌN CHẾ ĐỘ KẾT NỐI (NỘI BỘ LAN / ONLINE TỪ XA) ===== -->
-<div id="connectScreen">
-  <div class="wrap-narrow">
-    <div class="header-row">
-      <img src="./icon-192.png" alt="Logo" />
-      <div>
-        <h1>Burn-in Monitor (iOS)</h1>
-        <p>Chọn chế độ kết nối tới máy chủ PC1</p>
-      </div>
+<div id="launcher" class="launcher">
+  <div class="hero">
+    <div class="logo">⚡</div>
+    <h1>Burn-in Monitor</h1>
+    <p>Chọn chế độ kết nối tới máy chủ PC1</p>
+  </div>
+
+  <div class="card">
+    <button class="btn-conn btn-lan" onclick="connectLan()">
+      <span>🏭 KẾT NỐI NỘI BỘ (LAN XƯỞNG)</span>
+      <small>Bắt WiFi xưởng chung mạng với PC1</small>
+    </button>
+
+    <button class="btn-conn btn-online" onclick="connectOnline()">
+      <span>🌐 KẾT NỐI ONLINE (4G / TỪ XA)</span>
+      <small>Tự động lấy link PC1 mới nhất qua Firebase</small>
+    </button>
+
+    <div id="statusBox" class="status-box">
+      Sẵn sàng kết nối. Bấm nút phía trên để vào hệ thống.
     </div>
+  </div>
 
-    <div id="iosInstallHint" class="ios-guide-box hidden">
-      📲 <b>Cài thành App trên iPhone (0 đồng, không hết hạn):</b><br/>
-      Bấm nút <b>Chia sẻ (↑)</b> ở thanh dưới Safari → chọn <b>"Thêm vào Màn hình chính"</b>, sau đó mở App từ icon ngoài màn hình chính để bật thông báo đẩy iOS!
-    </div>
-
-    <div class="card">
-      <button id="btnConnectLan" class="btn-lan" onclick="connectLan()">🏭 KẾT NỐI NỘI BỘ (LAN XƯỞNG)</button>
-      <div class="sub-note">• Điện thoại bắt WiFi xưởng chung mạng với PC1, không cần Internet.</div>
-
-      <button id="btnConnectOnline" class="btn-online" onclick="connectOnline()">🌐 KẾT NỐI ONLINE (4G / TỪ XA)</button>
-      <div class="sub-note" style="margin-bottom:4px;">• Tự kiểm tra mạng điện thoại + nhịp tim PC1 trên Firebase và tự lấy link mới nhất.</div>
-
-      <div id="connectStatus" class="status-box">Sẵn sàng kết nối. Bấm chọn Nội bộ hoặc Online ở trên.</div>
-    </div>
-
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:10px;">⚙️ Cấu hình kết nối (tự lưu trên iPhone)</div>
-      <div class="field">
-        <label>Địa chỉ PC1 nội bộ (LAN):</label>
-        <input id="cfgLanUrl" type="url" placeholder="http://172.168.1.100:8000" />
-      </div>
-      <div class="field">
-        <label>Link Firebase Realtime Database:</label>
-        <input id="cfgFirebaseDb" type="url" placeholder="https://burnin-monitor-default-rtdb.asia-southeast1.firebasedatabase.app" />
-      </div>
-      <div class="field">
-        <label>Mã bí mật cụm (node_secret):</label>
-        <input id="cfgNodeSecret" type="text" placeholder="burnin-lan-2026" />
-      </div>
-      <button class="btn-ghost" style="width:100%;padding:10px;font-weight:600;" onclick="saveConnSettings(true)">💾 Lưu cấu hình</button>
+  <div>
+    <button class="adv-toggle" onclick="document.getElementById('advPanel').classList.toggle('open')">
+      ⚙️ Cấu hình địa chỉ máy chủ (Mặc định sẵn) ▾
+    </button>
+    <div id="advPanel" class="adv-panel card">
+      <label class="lbl">Địa chỉ PC1 nội bộ (LAN):</label>
+      <input id="cfgLan" class="inp" type="url" />
+      <label class="lbl">Link Firebase Realtime Database:</label>
+      <input id="cfgFb" class="inp" type="url" />
+      <label class="lbl">Mã bí mật cụm (node_secret):</label>
+      <input id="cfgSec" class="inp" type="text" />
+      <button class="btn-save" onclick="saveCfg()">💾 Lưu cấu hình</button>
     </div>
   </div>
 </div>
 
-<!-- ===== MÀN HÌNH 2: ĐĂNG NHẬP ONLINE ===== -->
-<div id="loginScreen" class="hidden">
-  <div class="card" style="width:100%;max-width:390px;padding:24px 20px;">
-    <div class="header-row">
-      <img src="./icon-192.png" alt="Logo" style="width:40px;height:40px;" />
-      <div>
-        <h1 style="font-size:18px;">Đăng nhập PC1 Online</h1>
-        <p id="onlineHostSubtitle">Đang kết nối...</p>
-      </div>
-    </div>
-    <div id="loginErr" class="err-box hidden"></div>
-    <form id="loginForm">
-      <div class="field"><label>Tên đăng nhập</label><input id="loginUser" type="text" autocomplete="username" required /></div>
-      <div class="field"><label>Mật khẩu</label><input id="loginPass" type="password" autocomplete="current-password" required /></div>
-      <button id="loginBtn" type="submit" class="btn-primary">Đăng nhập</button>
-    </form>
-    <button class="btn-ghost" style="width:100%;margin-top:10px;padding:9px;" onclick="backToConnectScreen('Chọn lại chế độ kết nối:')">⇄ Quay lại chọn mạng</button>
+<div id="frameWrap" class="frame-wrap">
+  <iframe id="appFrame" allow="notifications; autoplay"></iframe>
+</div>
+
+<div id="pushOverlay" class="push-overlay">
+  <div class="push-dialog">
+    <div style="font-size:34px;margin-bottom:8px;">🔔</div>
+    <h3 style="margin:0 0 8px;font-size:18px;">Xác nhận bật thông báo iPhone</h3>
+    <p style="margin:0 0 16px;font-size:13.5px;color:#94a3b8;line-height:1.45;">
+      Chạm nút bên dưới để gắn khóa nhận tin của PC1 trực tiếp vào ứng dụng Burn-in trên iOS.
+    </p>
+    <button class="btn-conn btn-online" style="min-height:48px;font-size:15px;" onclick="confirmTopLevelPush()">
+      ✅ Cho phép & Đồng bộ khóa đẩy
+    </button>
+    <button class="btn-save" onclick="cancelTopLevelPush()">Hủy</button>
   </div>
 </div>
-
-<!-- ===== MÀN HÌNH 3: GIAO DIỆN QUẢN LÝ 10 TỦ ===== -->
-<div id="appShell" class="hidden">
-  <header class="topbar">
-    <div class="topbar-left">
-      <span class="brand-title">⚡ Burn-in</span>
-      <span id="topUserBadge" class="badge"></span>
-    </div>
-    <div class="topbar-right">
-      <button id="btnArmAudio" class="btn-ghost btn-sm" onclick="armAudio()">🔇 Chuông</button>
-      <button class="switch-btn" onclick="backToConnectScreen('Chọn lại chế độ kết nối:')">⇄ Đổi mạng</button>
-    </div>
-  </header>
-
-  <main id="mainBody" class="main-body">
-    <section id="tab-dashboard">
-      <div class="stats-row">
-        <div class="stat-card"><div id="statRunning" class="num">0</div><div class="lbl">Tủ đang chạy</div></div>
-        <div class="stat-card"><div id="statDischarge" class="num" style="color:var(--success)">0</div><div class="lbl">Đang Xả / Lố</div></div>
-        <div class="stat-card"><div id="statMakeup" class="num" style="color:var(--warn)">0</div><div class="lbl">Cần sạc bù</div></div>
-      </div>
-      <div class="filter-bar">
-        <button class="chip active" data-filter="all" onclick="setCabFilter('all', this)">Tất cả tủ</button>
-        <button class="chip" data-filter="discharge" onclick="setCabFilter('discharge', this)">⚡ Đang Xả / Đỏ hết</button>
-        <button class="chip" data-filter="makeup" onclick="setCabFilter('makeup', this)">🔋 Cần sạc bù</button>
-        <button class="chip" onclick="quickChatCmd('đọc open')" id="btnDashOpen">📋 Đọc Open</button>
-        <button class="chip" onclick="quickChatCmd('tủ nào cần sạc bù')">📒 Sổ sạc bù</button>
-      </div>
-      <div id="cabGrid" class="cab-grid"></div>
-    </section>
-
-    <section id="tab-chat" class="hidden" style="display:flex;flex-direction:column;height:100%;">
-      <div id="chatQuickBar" class="quick-bar"></div>
-      <div id="draftPanel" class="draft-box hidden"></div>
-      <div id="chatList" class="chat-list"></div>
-      <div class="chat-composer">
-        <label id="btnUploadWrap" class="btn-ghost btn-sm" style="padding:9px 11px;cursor:pointer;">
-          📷
-          <input id="ocrFileInput" type="file" accept="image/*" class="hidden" onchange="uploadOcrPhoto(this)" />
-        </label>
-        <input id="chatInput" type="text" placeholder="Nhắn lệnh hoặc trò chuyện..." onkeydown="if(event.key==='Enter')sendChat()" />
-        <button id="btnSendChat" class="btn-send" onclick="sendChat()">Gửi</button>
-      </div>
-    </section>
-
-    <section id="tab-alerts" class="hidden">
-      <div class="section-card">
-        <h3>📲 Thông báo đẩy trên iPhone (iOS 16.4+)</h3>
-        <div id="iosPushStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
-          Kiểm tra trạng thái hỗ trợ Web Push trên iPhone...
-        </div>
-        <button id="btnEnableIosPush" class="btn-primary" style="width:auto;padding:9px 15px;" onclick="enableIosWebPush()">🔔 Bật thông báo đẩy iPhone</button>
-      </div>
-
-      <div class="section-card">
-        <h3>🔔 Kiểu âm báo từng nhóm sự kiện</h3>
-        <div id="alertPrefsBox"></div>
-        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn-primary" style="width:auto;padding:9px 16px;" onclick="saveAlertPrefs()">Lưu cài đặt chuông</button>
-          <button class="btn-ghost btn-sm" onclick="stopAlarmSound()">Tắt âm đang kêu</button>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <h3>📜 Lịch sử thông báo gần đây</h3>
-        <div id="alertHistoryList"></div>
-      </div>
-    </section>
-
-    <section id="tab-admin" class="hidden">
-      <div class="section-card">
-        <h3>🛠️ Điều khiển hệ thống (Chỉ Admin)</h3>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button class="btn-ghost btn-sm" onclick="quickChatCmd('kiểm tra máy con')">🌐 Kiểm tra PC2–PC4</button>
-          <button class="btn-warn btn-sm" onclick="quickChatCmd('đồng bộ code')">🚀 Đồng bộ code OTA</button>
-          <button class="btn-ghost btn-sm" onclick="quickChatCmd('nạp lại plugin')">🔄 Nạp lại plugin</button>
-          <button class="btn-ghost btn-sm" onclick="quickChatCmd('link online')">🔗 Xem link Online</button>
-        </div>
-      </div>
-
-      <div class="section-card">
-        <h3>➕ Tạo tài khoản mới & Phân quyền</h3>
-        <div id="adminMsg" class="hidden"></div>
-        <div class="draft-grid">
-          <div class="field"><label>Tên đăng nhập *</label><input id="newUname" type="text" placeholder="vd: quanly1" /></div>
-          <div class="field"><label>Tên hiển thị</label><input id="newDisp" type="text" placeholder="vd: Anh Hùng ca đêm" /></div>
-          <div class="field"><label>Mật khẩu *</label><input id="newPass" type="text" placeholder="Ít nhất 4 ký tự" /></div>
-          <div class="field">
-            <label>Vai trò gốc</label>
-            <select id="newRole" onchange="renderNewUserPerms()">
-              <option value="staff">Nhân viên</option>
-              <option value="manager">Quản lý</option>
-              <option value="admin">Admin (Toàn quyền)</option>
-            </select>
-          </div>
-        </div>
-        <div id="newPermsGrid" class="perm-grid"></div>
-        <div id="newAlertsGrid" class="perm-grid"></div>
-        <button class="btn-primary" onclick="adminCreateUser()">Tạo tài khoản</button>
-      </div>
-
-      <div class="section-card">
-        <h3>👥 Danh sách tài khoản</h3>
-        <div id="adminUsersList"></div>
-      </div>
-    </section>
-
-    <section id="tab-account" class="hidden">
-      <div class="section-card">
-        <h3>👤 Thông tin tài khoản</h3>
-        <div id="myProfileBox"></div>
-      </div>
-      <div class="section-card">
-        <h3>🔑 Đổi mật khẩu</h3>
-        <div id="pwMsg" class="hidden"></div>
-        <div class="field"><label>Mật khẩu hiện tại</label><input id="oldPw" type="password" /></div>
-        <div class="field"><label>Mật khẩu mới</label><input id="newPw" type="password" /></div>
-        <button class="btn-primary" style="width:auto;padding:10px 18px;" onclick="changeMyPassword()">Cập nhật mật khẩu</button>
-      </div>
-      <div class="section-card">
-        <button class="btn-danger" style="width:100%;padding:12px;font-weight:700;" onclick="doLogout()">Đăng xuất</button>
-      </div>
-    </section>
-  </main>
-
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="ico">🏭</span><span>Tủ luyện</span></button>
-    <button class="nav-btn" data-tab="chat" onclick="switchTab('chat')"><span class="ico">💬</span><span>Trợ lý</span></button>
-    <button class="nav-btn" data-tab="alerts" onclick="switchTab('alerts')"><span class="ico">🔔</span><span>Thông báo</span><span id="alertUnreadBadge" class="unread-dot hidden">0</span></button>
-    <button id="navAdminBtn" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')"><span class="ico">🛡️</span><span>Quản trị</span></button>
-    <button class="nav-btn" data-tab="account" onclick="switchTab('account')"><span class="ico">👤</span><span>Tài khoản</span></button>
-  </nav>
-</div>
-
-<!-- MODAL BÁO THỨC -->
-<div id="alarmModal" class="modal-backdrop hidden">
-  <div id="alarmModalCard" class="modal-card alarm-modal-card">
-    <div id="alarmIcon" style="font-size:44px;">🚨</div>
-    <h2 id="alarmTitle" style="margin:6px 0 8px;font-size:19px;"></h2>
-    <div id="alarmBody" style="white-space:pre-wrap;font-size:14px;"></div>
-    <img id="alarmImg" class="hidden" style="max-width:100%;max-height:220px;border-radius:10px;margin:10px 0;" />
-    <button class="btn-stop-alarm" onclick="ackAlarmModal()">ĐÃ BIẾT — TẮT CHUÔNG</button>
-  </div>
-</div>
-
-<!-- LIGHTBOX -->
-<div id="lightboxModal" class="modal-backdrop lightbox hidden" onclick="this.classList.add('hidden')">
-  <img id="lightboxImg" src="" />
-</div>
-
-<div id="toast" class="toast hidden"></div>
 
 <script>
-const DEFAULT_LAN_URL = "http://172.168.1.100:8000";
-const DEFAULT_FB_DB = "https://burnin-monitor-default-rtdb.asia-southeast1.firebasedatabase.app";
-const DEFAULT_SECRET = "burnin-lan-2026";
-
-let API_BASE = "";
-let AUTH_TOKEN = localStorage.getItem("burnin_ios_token") || "";
-let CURRENT_USER = null;
-let META_PERMS = {};
-let META_ALERTS = {};
-let META_ROLE_PRESETS = {};
-let ADMIN_USERS = [];
-
-let CURRENT_TAB = "dashboard";
-let CAB_FILTER = "all";
-let LAST_OPS = [];
-let LAST_CHAT_LEN = 0;
-let LAST_ALERT_SEQ = -1;
-let UNREAD_ALERTS = 0;
-let LAST_DRAFT_VER = -1;
-let CURRENT_DRAFT = null;
-let POLL_TIMER = null;
-
-// ===== SERVICE WORKER & iOS PWA DETECTION =====
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
-}
-
-function isStandalonePwa() {
-  return (window.navigator.standalone === true) || window.matchMedia("(display-mode: standalone)").matches;
-}
-
-// ===== WEB AUDIO (CHUÔNG TRONG APP) =====
-let AUDIO_CTX = null;
-let ALARM_LOOP_TIMER = null;
-
-function armAudio() {
-  try {
-    if (!AUDIO_CTX) AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)();
-    if (AUDIO_CTX.state === "suspended") AUDIO_CTX.resume();
-    const btn = document.getElementById("btnArmAudio");
-    btn.textContent = "🔊 Đã bật";
-    playTone(880, 0.08, "sine", 0.12);
-  } catch (e) {}
-}
-
-function playTone(freq, dur, type = "sine", vol = 0.25, delay = 0) {
-  if (!AUDIO_CTX) {
-    try { AUDIO_CTX = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  }
-  if (AUDIO_CTX.state === "suspended") AUDIO_CTX.resume().catch(() => {});
-  const t0 = AUDIO_CTX.currentTime + delay;
-  const osc = AUDIO_CTX.createOscillator();
-  const gain = AUDIO_CTX.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  gain.gain.setValueAtTime(vol, t0);
-  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  osc.connect(gain);
-  gain.connect(AUDIO_CTX.destination);
-  osc.start(t0);
-  osc.stop(t0 + dur);
-}
-
-function stopAlarmSound() {
-  if (ALARM_LOOP_TIMER) { clearInterval(ALARM_LOOP_TIMER); ALARM_LOOP_TIMER = null; }
-}
-
-function playSoundMode(mode, loop = false) {
-  stopAlarmSound();
-  if (mode === "mute" || mode === "vibrate") return;
-  const runOnce = () => {
-    if (mode === "message") {
-      playTone(784, 0.12, "sine", 0.2, 0);
-      playTone(1046, 0.18, "sine", 0.2, 0.13);
-    } else if (mode === "alarm") {
-      playTone(880, 0.16, "square", 0.22, 0);
-      playTone(880, 0.16, "square", 0.22, 0.22);
-      playTone(1174, 0.28, "square", 0.24, 0.44);
-    } else if (mode === "critical") {
-      playTone(1200, 0.22, "sawtooth", 0.26, 0);
-      playTone(700, 0.22, "sawtooth", 0.26, 0.24);
-      playTone(1200, 0.22, "sawtooth", 0.26, 0.48);
-      playTone(700, 0.22, "sawtooth", 0.26, 0.72);
-    }
+  const DEFAULTS = {
+    lan: 'http://172.168.1.100:8000',
+    fb: 'https://burnin-monitor-default-rtdb.asia-southeast1.firebasedatabase.app',
+    sec: 'burnin-lan-2026'
   };
-  runOnce();
-  if (loop && (mode === "alarm" || mode === "critical")) {
-    ALARM_LOOP_TIMER = setInterval(runOnce, 1800);
-  }
-}
 
-// ===== CHỌN MẠNG CHỦ ĐỘNG (LAN / ONLINE) =====
-function loadConnSettings() {
-  document.getElementById("cfgLanUrl").value = localStorage.getItem("burnin_ios_lan") || DEFAULT_LAN_URL;
-  document.getElementById("cfgFirebaseDb").value = localStorage.getItem("burnin_ios_fb") || DEFAULT_FB_DB;
-  document.getElementById("cfgNodeSecret").value = localStorage.getItem("burnin_ios_secret") || DEFAULT_SECRET;
-}
+  let pendingVapidKey = '';
+  let swRegPromise = null;
 
-function saveConnSettings(notify = false) {
-  const lan = (document.getElementById("cfgLanUrl").value.trim() || DEFAULT_LAN_URL).replace(/\/+$/, "");
-  const fb = (document.getElementById("cfgFirebaseDb").value.trim() || DEFAULT_FB_DB).replace(/\/+$/, "");
-  const sec = (document.getElementById("cfgNodeSecret").value.trim() || DEFAULT_SECRET);
-  localStorage.setItem("burnin_ios_lan", lan);
-  localStorage.setItem("burnin_ios_fb", fb);
-  localStorage.setItem("burnin_ios_secret", sec);
-  if (notify) showToast("Đã lưu cấu hình trên iPhone!");
-  return { lan, fb, sec };
-}
-
-function connectLan() {
-  const { lan } = saveConnSettings(false);
-  const st = document.getElementById("connectStatus");
-  st.textContent = "⏳ Đang chuyển sang chế độ Nội bộ (LAN): " + lan + "...";
-  // Do trang GitHub Pages chạy HTTPS còn LAN chạy HTTP (Mixed Content trên iOS Safari),
-  // App mở thẳng địa chỉ LAN kèm #token=... để tự đăng nhập mà không cần Internet!
-  const target = AUTH_TOKEN ? `${lan}/#token=${encodeURIComponent(AUTH_TOKEN)}` : `${lan}/`;
-  window.location.href = target;
-}
-
-async function connectOnline() {
-  const { fb, sec } = saveConnSettings(false);
-  const st = document.getElementById("connectStatus");
-  const btnL = document.getElementById("btnConnectLan");
-  const btnO = document.getElementById("btnConnectOnline");
-
-  if (!navigator.onLine) {
-    st.textContent = "❌ Điện thoại chưa có kết nối Internet (hãy bật 4G/5G hoặc WiFi ngoài).";
-    return;
+  if ('serviceWorker' in navigator) {
+    swRegPromise = navigator.serviceWorker.register('./sw.js').catch(() => null);
   }
 
-  btnL.disabled = true;
-  btnO.disabled = true;
-  st.textContent = "⏳ Đang kiểm tra nhịp tim PC1 trên Firebase và lấy link mới nhất...";
+  function getCfg() {
+    return {
+      lan: localStorage.getItem('cfg_lan') || DEFAULTS.lan,
+      fb: localStorage.getItem('cfg_fb') || DEFAULTS.fb,
+      sec: localStorage.getItem('cfg_sec') || DEFAULTS.sec
+    };
+  }
 
-  try {
-    const safeSec = sec.replace(/[^a-zA-Z0-9_\-]/g, "") || DEFAULT_SECRET;
-    const resp = await fetch(`${fb}/burnin_nodes/${safeSec}/status.json`, { cache: "no-store" });
-    if (!resp.ok) {
-      st.textContent = `❌ Không đọc được Firebase (HTTP ${resp.status}). Kiểm tra lại link Realtime Database.`;
+  function loadCfgUI() {
+    const c = getCfg();
+    document.getElementById('cfgLan').value = c.lan;
+    document.getElementById('cfgFb').value = c.fb;
+    document.getElementById('cfgSec').value = c.sec;
+  }
+
+  function saveCfg() {
+    localStorage.setItem('cfg_lan', document.getElementById('cfgLan').value.trim() || DEFAULTS.lan);
+    localStorage.setItem('cfg_fb', document.getElementById('cfgFb').value.trim() || DEFAULTS.fb);
+    localStorage.setItem('cfg_sec', document.getElementById('cfgSec').value.trim() || DEFAULTS.sec);
+    setStatus('✅ Đã lưu cấu hình máy chủ.');
+    document.getElementById('advPanel').classList.remove('open');
+  }
+
+  function setStatus(msg) { document.getElementById('statusBox').innerHTML = msg; }
+
+  function openTarget(url) {
+    if (url.startsWith('http://')) {
+      window.location.href = url;
       return;
     }
-    const data = await resp.json();
-    if (!data || !data.online_ts) {
-      st.textContent = "❌ Chưa thấy dữ liệu nhịp tim PC1 trên Firebase (kiểm tra mã node_secret).";
-      return;
+    document.getElementById('appFrame').src = url;
+    document.getElementById('launcher').style.display = 'none';
+    document.getElementById('frameWrap').classList.add('active');
+  }
+
+  function connectLan() {
+    const c = getCfg();
+    setStatus('⏳ Đang chuyển sang mạng nội bộ ' + c.lan + '...');
+    openTarget(c.lan);
+  }
+
+  async function connectOnline() {
+    const c = getCfg();
+    setStatus('⏳ Đang kiểm tra nhịp tim PC1 trên Firebase...');
+    try {
+      const base = c.fb.replace(/\/+$/, '');
+      const res = await fetch(`${base}/nodes/PC1.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error('Không đọc được Firebase');
+      const data = await res.json();
+      if (!data || !data.public_url) {
+        setStatus('⚠️ Chưa thấy link Online của PC1 trên Firebase.');
+        return;
+      }
+      setStatus('✅ Đã tìm thấy PC1 (' + (data.last_seen || 'Online') + '). Đang mở...');
+      openTarget(data.public_url);
+    } catch (e) {
+      setStatus('❌ Lỗi kết nối Firebase: ' + e.message);
     }
+  }
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    const ageSec = nowSec - Number(data.online_ts || 0);
-    if (ageSec > 110) {
-      const lastHint = data.updated_iso ? `\n• Lần online cuối: ${data.updated_iso}` : "";
-      st.textContent = `⚠️ Máy tính PC1 hiện đang OFFLINE (chưa có mạng ngoài hoặc đã tắt Agent).${lastHint}`;
-      return;
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) out[i] = rawData.charCodeAt(i);
+    return out;
+  }
+
+  function replyToFrame(payload) {
+    const frame = document.getElementById('appFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage(payload, '*');
     }
-
-    const tunnelUrl = String(data.tunnel_url || "").trim().replace(/\/+$/, "");
-    if (!tunnelUrl.startsWith("https://")) {
-      st.textContent = "⚠️ PC1 đang có mạng nhưng Cloudflare Tunnel chưa tạo xong link — đợi 5 giây rồi bấm lại.";
-      return;
-    }
-
-    st.textContent = `⏳ PC1 đang Online! Đang kiểm tra đường hầm (${tunnelUrl})...`;
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 6500);
-    const hResp = await fetch(`${tunnelUrl}/api/health`, { signal: ctrl.signal, cache: "no-store" });
-    clearTimeout(tid);
-    const hJson = await hResp.json();
-    if (!hJson || !hJson.ok) {
-      st.textContent = "⚠️ Đường hầm PC1 chưa sẵn sàng — thử bấm lại sau vài giây.";
-      return;
-    }
-
-    API_BASE = tunnelUrl;
-    localStorage.setItem("burnin_ios_last_online_url", tunnelUrl);
-    armAudio();
-
-    if (AUTH_TOKEN) {
-      st.textContent = "✅ Kết nối Online thành công! Đang vào bảng điều khiển...";
-      await bootAuthenticatedApp();
-    } else {
-      showOnlineLogin(tunnelUrl);
-    }
-  } catch (e) {
-    st.textContent = "❌ Không nối được tới PC1 Online (kiểm tra mạng 4G/WiFi hoặc PC1 vừa đổi link, bấm thử lại).";
-  } finally {
-    btnL.disabled = false;
-    btnO.disabled = false;
   }
-}
 
-function showOnlineLogin(tunnelUrl) {
-  document.getElementById("connectScreen").classList.add("hidden");
-  document.getElementById("appShell").classList.add("hidden");
-  document.getElementById("loginScreen").classList.remove("hidden");
-  document.getElementById("onlineHostSubtitle").textContent = tunnelUrl.replace("https://", "");
-}
-
-function backToConnectScreen(msg) {
-  stopPolling();
-  document.getElementById("appShell").classList.add("hidden");
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("connectScreen").classList.remove("hidden");
-  if (msg) document.getElementById("connectStatus").textContent = msg;
-}
-
-// ===== TIỆN ÍCH API & UI =====
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.remove("hidden");
-  clearTimeout(window._toastTid);
-  window._toastTid = setTimeout(() => t.classList.add("hidden"), 3200);
-}
-function hasPerm(p) {
-  if (!CURRENT_USER) return false;
-  if (CURRENT_USER.role === "admin") return true;
-  return (CURRENT_USER.permissions || []).includes(p);
-}
-function escHtml(s) {
-  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function mediaUrl(rel) {
-  if (!rel) return "";
-  if (rel.startsWith("http")) return rel;
-  return API_BASE + rel;
-}
-
-async function apiFetch(path, opts = {}) {
-  const headers = Object.assign({}, opts.headers || {});
-  if (AUTH_TOKEN) headers["Authorization"] = "Bearer " + AUTH_TOKEN;
-  if (opts.json !== undefined) {
-    headers["Content-Type"] = "application/json";
-    opts.body = JSON.stringify(opts.json);
-    delete opts.json;
-  }
-  const resp = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
-  if (resp.status === 401) {
-    AUTH_TOKEN = "";
-    localStorage.removeItem("burnin_ios_token");
-    showOnlineLogin(API_BASE);
-    throw new Error("Phiên đăng nhập hết hạn.");
-  }
-  const data = await resp.json().catch(() => ({ ok: false, error: "Lỗi phản hồi máy chủ" }));
-  if (resp.status === 403) {
-    showToast(data.detail || "Không đủ quyền thực hiện thao tác này.");
-    throw new Error(data.detail || "Forbidden");
-  }
-  return data;
-}
-
-document.getElementById("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const errBox = document.getElementById("loginErr");
-  errBox.classList.add("hidden");
-  const btn = document.getElementById("loginBtn");
-  btn.disabled = true;
-  try {
-    const res = await fetch(API_BASE + "/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        username: document.getElementById("loginUser").value.trim(),
-        password: document.getElementById("loginPass").value,
-        device_label: "iPhone iOS App",
-      }),
-    }).then(r => r.json());
-    if (!res.ok) {
-      errBox.textContent = res.error || "Đăng nhập thất bại.";
-      errBox.classList.remove("hidden");
-      return;
-    }
-    AUTH_TOKEN = res.token;
-    localStorage.setItem("burnin_ios_token", AUTH_TOKEN);
-    document.getElementById("loginPass").value = "";
-    armAudio();
-    await bootAuthenticatedApp();
-  } catch (err) {
-    errBox.textContent = "Không kết nối được tới PC1 Online.";
-    errBox.classList.remove("hidden");
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-async function doLogout() {
-  try { await apiFetch("/api/auth/logout", { method: "POST" }); } catch (e) {}
-  AUTH_TOKEN = "";
-  localStorage.removeItem("burnin_ios_token");
-  backToConnectScreen("Đã đăng xuất.");
-}
-
-async function bootAuthenticatedApp() {
-  try {
-    const me = await apiFetch("/api/auth/me");
-    if (!me.ok) { showOnlineLogin(API_BASE); return; }
-    CURRENT_USER = me.user;
-    META_PERMS = me.all_permissions || {};
-    META_ALERTS = me.alert_groups || {};
-
-    document.getElementById("connectScreen").classList.add("hidden");
-    document.getElementById("loginScreen").classList.add("hidden");
-    document.getElementById("appShell").classList.remove("hidden");
-
-    applyUserChrome();
-    renderAlertPrefsForm();
-    renderMyProfile();
-    updateIosPushUi();
-    LAST_ALERT_SEQ = -1;
-    await pollState();
-    startPolling();
-    if (hasPerm("admin_users")) loadAdminUsers();
-  } catch (e) {
-    showOnlineLogin(API_BASE);
-  }
-}
-
-function applyUserChrome() {
-  const b = document.getElementById("topUserBadge");
-  b.className = "badge badge-" + CURRENT_USER.role;
-  b.textContent = `${CURRENT_USER.display_name} (${CURRENT_USER.role_label})`;
-  document.getElementById("navAdminBtn").classList.toggle("hidden", !hasPerm("admin_users"));
-  document.getElementById("btnUploadWrap").classList.toggle("hidden", !hasPerm("ocr_models"));
-  document.getElementById("btnDashOpen").classList.toggle("hidden", !hasPerm("inspect_cabinet"));
-
-  const qbar = document.getElementById("chatQuickBar");
-  const cmds = [
-    { label: "📊 Tiến độ 10 tủ", cmd: "mấy tủ sao rồi", perm: "view_dashboard" },
-    { label: "📒 Tủ nào sạc bù", cmd: "tủ nào cần sạc bù", perm: "view_dashboard" },
-    { label: "📋 Đọc Open", cmd: "đọc open", perm: "inspect_cabinet" },
-    { label: "🛑 Đang hẹn OFF", cmd: "tủ nào đang hẹn off", perm: "view_dashboard" },
-    { label: "🌐 Máy con", cmd: "kiểm tra máy con", perm: "view_dashboard" },
-  ];
-  qbar.innerHTML = cmds.filter(c => hasPerm(c.perm)).map(c => `<button class="chip" onclick="quickChatCmd('${c.cmd}')">${c.label}</button>`).join("");
-}
-
-function switchTab(tab) {
-  CURRENT_TAB = tab;
-  ["dashboard", "chat", "alerts", "admin", "account"].forEach(t => {
-    const el = document.getElementById("tab-" + t);
-    if (!el) return;
-    el.classList.toggle("hidden", t !== tab);
-    if (t === "chat") el.style.display = (t === tab) ? "flex" : "none";
-  });
-  document.getElementById("mainBody").classList.toggle("chat-active", tab === "chat");
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if (tab === "alerts") {
-    UNREAD_ALERTS = 0;
-    document.getElementById("alertUnreadBadge").classList.add("hidden");
-    updateIosPushUi();
-  }
-  if (tab === "chat") {
-    const list = document.getElementById("chatList");
-    if (list) list.scrollTop = list.scrollHeight;
-  }
-  if (tab === "admin" && hasPerm("admin_users")) loadAdminUsers();
-}
-
-// ===== iOS WEB PUSH (iOS 16.4+ 0 ĐỒNG) =====
-function urlBase64ToUint8Array(base64String) {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-  return outputArray;
-}
-
-function updateIosPushUi() {
-  const st = document.getElementById("iosPushStatus");
-  const btn = document.getElementById("btnEnableIosPush");
-  if (!st || !btn) return;
-  if (!isStandalonePwa()) {
-    st.innerHTML = "⚠️ Bạn đang mở trong tab Safari. Muốn nhận thông báo đẩy iPhone, hãy bấm nút <b>Chia sẻ (↑) → Thêm vào Màn hình chính</b> rồi mở App từ icon ngoài màn hình chính.";
-    btn.disabled = true;
-    return;
-  }
-  if (!("PushManager" in window) || !("Notification" in window)) {
-    st.textContent = "⚠️ Thiết bị cần iOS 16.4 trở lên để hỗ trợ Web Push.";
-    btn.disabled = true;
-    return;
-  }
-  btn.disabled = false;
-  if (Notification.permission === "granted") {
-    st.innerHTML = "✅ <b>iPhone đã cấp quyền thông báo!</b> Bấm nút dưới để đồng bộ lại khóa nhận tin với PC1.";
-  } else if (Notification.permission === "denied") {
-    st.innerHTML = "❌ Bạn đã chặn thông báo cho App này. Vào <b>Cài đặt iPhone → Burn-in → Thông báo</b> để bật lại.";
-  } else {
-    st.textContent = "Bấm nút bên dưới để cho phép iPhone đổ chuông/hiện thông báo ngay cả khi tắt màn hình:";
-  }
-}
-
-async function enableIosWebPush() {
-  try {
-    const perm = await Notification.requestPermission();
-    updateIosPushUi();
-    if (perm !== "granted") {
-      showToast("Chưa được cấp quyền thông báo trên iPhone.");
-      return;
-    }
-    const keyRes = await apiFetch("/api/auth/vapid_public_key");
-    if (!keyRes.ok || !keyRes.public_key) {
-      showToast(keyRes.error || "PC1 chưa bật khóa Web Push.");
-      return;
-    }
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(keyRes.public_key),
-    });
-    const saveRes = await apiFetch("/api/auth/web_push_subscribe", {
-      method: "POST",
-      json: { subscription: sub.toJSON(), device_name: "iPhone iOS PWA" },
-    });
-    if (saveRes.ok) {
-      showToast("✅ Đã bật thông báo đẩy cho iPhone thành công!");
-      updateIosPushUi();
-    } else {
-      showToast(saveRes.error || "Không lưu được đăng ký thông báo.");
-    }
-  } catch (e) {
-    showToast("Lỗi đăng ký thông báo iOS: " + (e.message || e));
-  }
-}
-
-// ===== POLLING & RENDER =====
-function startPolling() { stopPolling(); POLL_TIMER = setInterval(pollState, 3500); }
-function stopPolling() { if (POLL_TIMER) { clearInterval(POLL_TIMER); POLL_TIMER = null; } }
-
-async function pollState() {
-  if (!AUTH_TOKEN || !API_BASE) return;
-  try {
-    const data = await apiFetch("/api/state");
-    if (data.user) CURRENT_USER = data.user;
-    LAST_OPS = data.ops || [];
-    renderDashboard();
-    renderChat(data.chat || []);
-    renderAlertsList(data.alerts || []);
-
-    if (data.draft_version !== LAST_DRAFT_VER) {
-      LAST_DRAFT_VER = data.draft_version;
-      CURRENT_DRAFT = data.draft;
-      renderDraftPanel();
-    }
-
-    const alerts = data.alerts || [];
-    const maxSeq = data.alert_seq || 0;
-    if (LAST_ALERT_SEQ < 0) {
-      LAST_ALERT_SEQ = maxSeq;
-    } else if (maxSeq > LAST_ALERT_SEQ) {
-      const incoming = alerts.filter(a => a.seq > LAST_ALERT_SEQ);
-      LAST_ALERT_SEQ = maxSeq;
-      if (incoming.length > 0) {
-        if (CURRENT_TAB !== "alerts") {
-          UNREAD_ALERTS += incoming.length;
-          const b = document.getElementById("alertUnreadBadge");
-          b.textContent = UNREAD_ALERTS > 9 ? "9+" : String(UNREAD_ALERTS);
-          b.classList.remove("hidden");
-        }
-        const rank = { critical: 4, alarm: 3, message: 2, vibrate: 1, mute: 0 };
-        incoming.sort((a, b) => (rank[b.sound_mode] || 0) - (rank[a.sound_mode] || 0));
-        const top = incoming[0];
-        const mode = top.sound_mode || "message";
-        if (mode === "alarm" || mode === "critical") {
-          document.getElementById("alarmIcon").textContent = (mode === "critical") ? "🚨" : "⏰";
-          document.getElementById("alarmTitle").textContent = top.title || "Cảnh báo";
-          document.getElementById("alarmBody").textContent = top.text || "";
-          const img = document.getElementById("alarmImg");
-          if (top.image) { img.src = mediaUrl(top.image); img.classList.remove("hidden"); }
-          else img.classList.add("hidden");
-          document.getElementById("alarmModal").classList.remove("hidden");
-          playSoundMode(mode, true);
-        } else {
-          playSoundMode(mode, false);
-          showToast(top.title + " — " + (top.text || "").slice(0, 65));
+  async function doTopLevelSubscribe(publicKey) {
+    try {
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        throw new Error('Hãy mở App từ biểu tượng trên Màn hình chính iPhone (iOS 16.4+).');
+      }
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          throw new Error('Chưa cấp quyền thông báo. Vào Cài đặt iPhone -> Burn-in -> bật Thông báo.');
         }
       }
+      if (swRegPromise) await swRegPromise;
+      const reg = await navigator.serviceWorker.ready;
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) await existing.unsubscribe().catch(() => {});
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(publicKey)
+      });
+      replyToFrame({ type: 'IOS_PUSH_RESULT', ok: true, subscription: sub.toJSON() });
+    } catch (err) {
+      replyToFrame({ type: 'IOS_PUSH_RESULT', ok: false, error: err.message || String(err) });
     }
-  } catch (e) {}
-}
-
-function ackAlarmModal() {
-  stopAlarmSound();
-  document.getElementById("alarmModal").classList.add("hidden");
-}
-
-function setCabFilter(f, btn) {
-  CAB_FILTER = f;
-  document.querySelectorAll(".filter-bar .chip[data-filter]").forEach(c => c.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  renderDashboard();
-}
-
-function renderDashboard() {
-  const ops = LAST_OPS;
-  document.getElementById("statRunning").textContent = ops.length;
-  document.getElementById("statDischarge").textContent = ops.filter(x => ["discharging", "overtime_discharge", "waiting_charge2", "checking_charge2"].includes(x.phase)).length;
-  document.getElementById("statMakeup").textContent = ops.filter(x => (x.makeup_min || 0) > 0).length;
-
-  let filtered = ops;
-  if (CAB_FILTER === "discharge") filtered = ops.filter(x => ["discharging", "overtime_discharge", "waiting_charge2", "checking_charge2"].includes(x.phase));
-  else if (CAB_FILTER === "makeup") filtered = ops.filter(x => (x.makeup_min || 0) > 0);
-
-  const grid = document.getElementById("cabGrid");
-  if (!filtered.length) {
-    grid.innerHTML = `<div class="section-card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Không có tủ nào khớp bộ lọc hiện tại.</div>`;
-    return;
   }
-  const canInspect = hasPerm("inspect_cabinet"), canC2 = hasPerm("confirm_charge2"), canAutoOff = hasPerm("auto_off"), canMute = hasPerm("mute_alerts");
-  grid.innerHTML = filtered.map(it => {
-    const cab = escHtml(it.cabinet);
-    let phBadge = "badge";
-    if (["overtime_discharge", "waiting_charge2"].includes(it.phase)) phBadge = "badge badge-danger";
-    else if (it.phase === "discharging") phBadge = "badge badge-ok";
-    else if (it.phase === "charging2") phBadge = "badge badge-admin";
-    const mkBadge = (it.makeup_min > 0) ? `<span class="badge badge-warn">⚡ Sạc bù ${it.makeup_min}p</span>` : "";
-    const dualTag = it.dual_port ? `<span class="badge">2 cổng</span>` : "";
-    const muteTag = it.muted ? `<span class="badge badge-danger">🔇 Đã tắt nhắc</span>` : "";
-    const cellsTxt = (it.last_green !== null && it.last_green !== undefined)
-      ? `<span>🟢 Xanh: ${it.dual_port ? `${it.last_upper_green ?? 0}↑ / ${it.last_lower_green ?? 0}↓` : it.last_green}</span><span>🔴 Đỏ: ${it.last_red ?? 0}</span>` : "";
-    let btns = "";
-    if (canInspect) {
-      btns += `<button class="btn-ghost btn-sm" onclick="opsAction('inspect','${cab}')">👁️ Soi</button>`;
-      btns += `<button class="btn-ghost btn-sm" onclick="quickChatCmd('đọc open tủ ${cab}')">📋 Open</button>`;
+
+  async function confirmTopLevelPush() {
+    document.getElementById('pushOverlay').classList.remove('open');
+    await doTopLevelSubscribe(pendingVapidKey);
+  }
+
+  function cancelTopLevelPush() {
+    document.getElementById('pushOverlay').classList.remove('open');
+    replyToFrame({ type: 'IOS_PUSH_RESULT', ok: false, error: 'Đã hủy đăng ký thông báo đẩy.' });
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (!ev.data) return;
+    if (ev.data.type === 'CHANGE_NETWORK') {
+      document.getElementById('appFrame').src = 'about:blank';
+      document.getElementById('frameWrap').classList.remove('active');
+      document.getElementById('launcher').style.display = 'flex';
+    } else if (ev.data.type === 'ENABLE_IOS_PUSH' && ev.data.publicKey) {
+      pendingVapidKey = ev.data.publicKey;
+      // Nếu iOS đã cấp quyền sẵn thì đồng bộ ngay; nếu chưa thì mở nút chạm trực tiếp trên vỏ PWA
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        doTopLevelSubscribe(pendingVapidKey);
+      } else {
+        document.getElementById('pushOverlay').classList.add('open');
+      }
     }
-    if (canC2 && ["overtime_discharge", "waiting_charge2", "checking_charge2", "discharging"].includes(it.phase)) {
-      btns += `<button class="btn-success btn-sm" onclick="opsAction('confirm_c2','${cab}')">✅ Chốt Sạc 2</button>`;
-    }
-    if (canAutoOff && !["charging2", "recharge_running"].includes(it.phase)) {
-      btns += `<button class="btn-warn btn-sm" onclick="quickChatCmd('xả xong tự off tủ ${cab}')">🛑 Hẹn OFF</button>`;
-    }
-    if (canMute) {
-      btns += `<button class="btn-ghost btn-sm" onclick="opsAction('mute','${cab}')">${it.muted ? "🔔 Bật nhắc" : "🔕 Tắt nhắc"}</button>`;
-    }
-    return `<div class="cab-card phase-${escHtml(it.phase || 'unknown')}">
-      <div class="cab-head"><div class="cab-title">Tủ ${cab} <span class="badge">${escHtml(it.node_id || "PC1")}</span> ${dualTag}</div><span class="${phBadge}">${escHtml(it.phase_label || it.phase)}</span></div>
-      <div class="cab-model">${escHtml(it.program || "(chưa rõ model)")} ${it.wo ? "• " + escHtml(it.wo) : ""}</div>
-      <div class="cab-meta"><span>⏱️ Từ ${escHtml(it.start_clock)} (${escHtml(it.elapsed)})</span>${it.next_label ? `<span>➡️ ${escHtml(it.next_label)}</span>` : ""}${cellsTxt}${mkBadge}${muteTag}</div>
-      ${btns ? `<div class="cab-actions">${btns}</div>` : ""}
-    </div>`;
-  }).join("");
-}
-
-async function opsAction(action, cab) {
-  showToast(`Đang gửi lệnh tới Tủ ${cab}...`);
-  try {
-    const res = await apiFetch(`/api/ops/${action}/${encodeURIComponent(cab)}`, { method: "POST" });
-    if (res.message) showToast(res.message.slice(0, 90));
-    await pollState();
-    if (action === "inspect") switchTab("chat");
-  } catch (e) {}
-}
-
-function renderChat(chatArr) {
-  if (chatArr.length === LAST_CHAT_LEN) return;
-  LAST_CHAT_LEN = chatArr.length;
-  const list = document.getElementById("chatList");
-  list.innerHTML = chatArr.map(m => {
-    const cls = m.sender === "user" ? "user" : "agent";
-    const byTxt = m.by ? `${escHtml(m.by)} • ` : "";
-    const imgHtml = m.image ? `<img src="${escHtml(mediaUrl(m.image))}" onclick="openLightbox(this.src)" loading="lazy" />` : "";
-    return `<div class="msg ${cls}">${escHtml(m.text)}${imgHtml}<div class="msg-meta">${byTxt}${escHtml(m.time || "")}</div></div>`;
-  }).join("");
-  list.scrollTop = list.scrollHeight;
-}
-
-async function sendChat(customMsg = null) {
-  const inp = document.getElementById("chatInput");
-  const msg = (customMsg !== null ? customMsg : inp.value).trim();
-  if (!msg) return;
-  if (customMsg === null) inp.value = "";
-  const btn = document.getElementById("btnSendChat");
-  btn.disabled = true;
-  try {
-    const res = await apiFetch("/api/chat", { method: "POST", json: { message: msg } });
-    if (!res.ok) showToast(res.error || "Không thực hiện được lệnh này.");
-    await pollState();
-  } catch (e) {} finally { btn.disabled = false; }
-}
-async function quickChatCmd(cmd) { switchTab("chat"); await sendChat(cmd); }
-
-async function uploadOcrPhoto(inputEl) {
-  const file = inputEl.files && inputEl.files[0];
-  if (!file) return;
-  const fd = new FormData();
-  fd.append("file", file);
-  fd.append("note", document.getElementById("chatInput").value.trim());
-  document.getElementById("chatInput").value = "";
-  showToast("Đang đọc ảnh phiếu OCR...");
-  try {
-    const resp = await fetch(API_BASE + "/api/upload", { method: "POST", headers: { "Authorization": "Bearer " + AUTH_TOKEN }, body: fd });
-    const res = await resp.json();
-    if (!res.ok) showToast(res.error || "Lỗi đọc ảnh.");
-    await pollState();
-  } catch (e) { showToast("Lỗi tải ảnh lên PC1."); } finally { inputEl.value = ""; }
-}
-
-function renderDraftPanel() {
-  const box = document.getElementById("draftPanel");
-  if (!CURRENT_DRAFT || !hasPerm("ocr_models")) { box.classList.add("hidden"); return; }
-  const d = CURRENT_DRAFT;
-  const stepsHtml = (d.steps || []).map((s, i) => `
-    <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr .8fr;gap:4px;margin-bottom:5px;">
-      <input value="${escHtml(s.name)}" onchange="CURRENT_DRAFT.steps[${i}].name=this.value" />
-      <input value="${escHtml(s.input_v)}" onchange="CURRENT_DRAFT.steps[${i}].input_v=this.value" />
-      <input value="${escHtml(s.time)}" onchange="CURRENT_DRAFT.steps[${i}].time=this.value" />
-      <input type="number" step="0.1" value="${escHtml(s.load_val)}" onchange="CURRENT_DRAFT.steps[${i}].load_val=parseFloat(this.value)||0" />
-    </div>`).join("");
-  box.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b>📄 Nháp OCR</b><button class="btn-ghost btn-sm" onclick="apiFetch('/api/draft/close',{method:'POST'}).then(pollState)">Đóng</button></div>
-    <div class="draft-grid"><input value="${escHtml(d.model || '')}" onchange="CURRENT_DRAFT.model=this.value" placeholder="Model" /><input value="${escHtml(d.wo || '')}" onchange="CURRENT_DRAFT.wo=this.value" placeholder="WO" /></div>
-    ${stepsHtml}
-    <div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-success btn-sm" onclick="saveDraft('model')">💾 Lưu Model</button><button class="btn-warn btn-sm" onclick="saveDraft('wo')">💾 Lưu WO</button></div>`;
-  box.classList.remove("hidden");
-}
-async function saveDraft(scope) {
-  const res = await apiFetch("/api/draft/save", { method: "POST", json: { draft: CURRENT_DRAFT, scope } });
-  showToast(res.ok ? "Đã lưu mẫu!" : (res.error || "Lỗi lưu."));
-  await pollState();
-}
-
-const SOUND_OPTIONS = [["alarm", "⏰ Báo thức chuông dài"], ["critical", "🚨 Còi cảnh báo khẩn"], ["message", "💬 Âm tin nhắn ngắn"], ["vibrate", "📳 Chỉ rung"], ["mute", "🔇 Tắt âm"]];
-function renderAlertPrefsForm() {
-  const box = document.getElementById("alertPrefsBox");
-  const prefs = CURRENT_USER?.alert_prefs || {}, allowed = CURRENT_USER?.allowed_alerts || [];
-  box.innerHTML = Object.entries(META_ALERTS).map(([k, desc]) => {
-    const ok = allowed.includes(k), cur = prefs[k] || "message";
-    const opts = SOUND_OPTIONS.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("");
-    return `<div class="pref-row"><div style="font-size:13px;font-weight:600;">${escHtml(desc)}</div><div class="pref-controls"><select id="pref_${k}" ${!ok ? "disabled" : ""}>${opts}</select><button class="btn-ghost btn-sm" onclick="armAudio();playSoundMode(document.getElementById('pref_${k}').value,false)">▶ Test</button></div></div>`;
-  }).join("");
-}
-async function saveAlertPrefs() {
-  const prefs = {};
-  Object.keys(META_ALERTS).forEach(k => { const el = document.getElementById("pref_" + k); if (el) prefs[k] = el.value; });
-  const res = await apiFetch("/api/auth/alert_prefs", { method: "POST", json: { alert_prefs: prefs } });
-  if (res.ok) { CURRENT_USER.alert_prefs = res.alert_prefs; showToast("Đã lưu cài đặt chuông!"); }
-}
-function renderAlertsList(alerts) {
-  const box = document.getElementById("alertHistoryList");
-  if (!alerts.length) { box.innerHTML = `<div style="color:var(--muted);">Chưa có thông báo nào.</div>`; return; }
-  box.innerHTML = alerts.slice().reverse().map(a => `<div class="alert-item type-${escHtml(a.event_type)}"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><b>${escHtml(a.title)}</b><span style="font-size:11px;color:var(--muted);">${escHtml(a.time)}</span></div><div style="font-size:13px;white-space:pre-wrap;">${escHtml(a.text)}</div>${a.image ? `<img src="${escHtml(mediaUrl(a.image))}" onclick="openLightbox(this.src)" />` : ""}</div>`).join("");
-}
-
-async function loadAdminUsers() {
-  const data = await apiFetch("/api/admin/users");
-  if (!data.ok) return;
-  ADMIN_USERS = data.users || []; META_PERMS = data.all_permissions || META_PERMS; META_ROLE_PRESETS = data.role_presets || {}; META_ALERTS = data.alert_groups || META_ALERTS;
-  renderNewUserPerms();
-  document.getElementById("adminUsersList").innerHTML = ADMIN_USERS.map(u => {
-    const isMe = (u.id === CURRENT_USER.id);
-    const tags = (u.permissions || []).map(p => `<span class="perm-tag">${escHtml(META_PERMS[p]?.label || p)}</span>`).join("");
-    const btns = !isMe ? `<button class="btn-warn btn-sm" onclick="apiFetch('/api/admin/users/${u.id}',{method:'PUT',json:{active:${!u.active}}}).then(loadAdminUsers)">${u.active ? "🔒 Khóa" : "🔓 Mở"}</button> <button class="btn-danger btn-sm" onclick="if(confirm('Xóa tài khoản này?'))apiFetch('/api/admin/users/${u.id}',{method:'DELETE'}).then(loadAdminUsers)">🗑️</button>` : "";
-    return `<div class="user-card"><div class="user-card-head"><div><b>${escHtml(u.display_name)}</b> (@${escHtml(u.username)}) <span class="badge badge-${u.role}">${escHtml(u.role_label)}</span></div><div>${btns}</div></div><div class="user-perms-tags">${tags}</div></div>`;
-  }).join("");
-}
-function renderNewUserPerms() {
-  const role = document.getElementById("newRole").value, isAdmin = role === "admin", preset = META_ROLE_PRESETS[role] || [];
-  document.getElementById("newPermsGrid").innerHTML = Object.entries(META_PERMS).map(([k, info]) => {
-    const dis = isAdmin || (k === "admin_users" || k === "admin_system");
-    const chk = isAdmin || preset.includes(k);
-    return `<label class="perm-item"><input type="checkbox" value="${k}" ${chk ? "checked" : ""} ${dis ? "disabled" : ""} /><span>${escHtml(info.label)}</span></label>`;
-  }).join("");
-  document.getElementById("newAlertsGrid").innerHTML = Object.entries(META_ALERTS).map(([k, d]) => `<label class="perm-item"><input type="checkbox" value="${k}" checked /><span>${escHtml(d)}</span></label>`).join("");
-}
-async function adminCreateUser() {
-  const msgBox = document.getElementById("adminMsg");
-  const res = await apiFetch("/api/admin/users", {
-    method: "POST",
-    json: {
-      username: document.getElementById("newUname").value.trim(),
-      display_name: document.getElementById("newDisp").value.trim(),
-      password: document.getElementById("newPass").value,
-      role: document.getElementById("newRole").value,
-      permissions: Array.from(document.querySelectorAll("#newPermsGrid input:checked")).map(i => i.value),
-      allowed_alerts: Array.from(document.querySelectorAll("#newAlertsGrid input:checked")).map(i => i.value),
-    },
   });
-  msgBox.className = res.ok ? "ok-box" : "err-box";
-  msgBox.textContent = res.ok ? `Đã tạo tài khoản '${res.user.username}'!` : (res.error || "Lỗi tạo tài khoản.");
-  if (res.ok) { document.getElementById("newUname").value = ""; document.getElementById("newPass").value = ""; loadAdminUsers(); }
-}
 
-function renderMyProfile() {
-  const u = CURRENT_USER;
-  if (!u) return;
-  document.getElementById("myProfileBox").innerHTML = `<div style="margin-bottom:8px;"><b>${escHtml(u.display_name)}</b> (@${escHtml(u.username)}) — <span class="badge badge-${u.role}">${escHtml(u.role_label)}</span></div><div class="user-perms-tags">${(u.permissions || []).map(p => `<span class="perm-tag">${escHtml(META_PERMS[p]?.label || p)}</span>`).join("")}</div>`;
-}
-async function changeMyPassword() {
-  const box = document.getElementById("pwMsg");
-  const res = await apiFetch("/api/auth/change_password", { method: "POST", json: { old_password: document.getElementById("oldPw").value, new_password: document.getElementById("newPw").value } });
-  box.className = res.ok ? "ok-box" : "err-box";
-  box.textContent = res.message || "Đã xử lý.";
-}
-function openLightbox(src) { document.getElementById("lightboxImg").src = src; document.getElementById("lightboxModal").classList.remove("hidden"); }
-
-// ===== KHỞI CHẠY =====
-(function init() {
-  loadConnSettings();
-  if (!isStandalonePwa()) {
-    document.getElementById("iosInstallHint").classList.remove("hidden");
-  }
-})();
+  loadCfgUI();
 </script>
 </body>
 </html>
