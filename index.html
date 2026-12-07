@@ -73,7 +73,6 @@
     .frame-wrap.active { display: block; }
     iframe { width: 100%; height: 100%; border: none; }
 
-    /* Hộp xác nhận cấp quyền trực tiếp trên vỏ PWA (bắt buộc với iOS Safari) */
     .push-overlay {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.86);
       z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px;
@@ -204,15 +203,22 @@
     setStatus('⏳ Đang kiểm tra nhịp tim PC1 trên Firebase...');
     try {
       const base = c.fb.replace(/\/+$/, '');
-      const res = await fetch(`${base}/nodes/PC1.json?t=${Date.now()}`);
-      if (!res.ok) throw new Error('Không đọc được Firebase');
+      const safeSecret = (c.sec || DEFAULTS.sec).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      const endpoint = `${base}/burnin_nodes/${encodeURIComponent(safeSecret)}/status.json?t=${Date.now()}`;
+      const res = await fetch(endpoint);
+      if (!res.ok) {
+        const hint = res.status === 401 ? 'Firebase đang khóa quyền đọc (401)' : `HTTP ${res.status}`;
+        throw new Error(hint);
+      }
       const data = await res.json();
-      if (!data || !data.public_url) {
-        setStatus('⚠️ Chưa thấy link Online của PC1 trên Firebase.');
+      const targetUrl = data && (data.tunnel_url || data.public_url || data.url);
+      if (!targetUrl) {
+        setStatus('⚠️ Đã nối tới Firebase nhưng PC1 chưa gửi link Tunnel lên (kiểm tra lại PC1).');
         return;
       }
-      setStatus('✅ Đã tìm thấy PC1 (' + (data.last_seen || 'Online') + '). Đang mở...');
-      openTarget(data.public_url);
+      const seen = data.updated_at || data.last_seen || data.time || 'Online';
+      setStatus(`✅ Đã tìm thấy PC1 (${seen}). Đang mở...`);
+      openTarget(targetUrl);
     } catch (e) {
       setStatus('❌ Lỗi kết nối Firebase: ' + e.message);
     }
@@ -278,7 +284,6 @@
       document.getElementById('launcher').style.display = 'flex';
     } else if (ev.data.type === 'ENABLE_IOS_PUSH' && ev.data.publicKey) {
       pendingVapidKey = ev.data.publicKey;
-      // Nếu iOS đã cấp quyền sẵn thì đồng bộ ngay; nếu chưa thì mở nút chạm trực tiếp trên vỏ PWA
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         doTopLevelSubscribe(pendingVapidKey);
       } else {
